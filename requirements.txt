@@ -1,0 +1,6 @@
+pandas
+openpyxl
+schedule
+google-genai
+python-dotenv
+streamlit
