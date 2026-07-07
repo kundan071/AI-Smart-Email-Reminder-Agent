@@ -1,29 +1,29 @@
 import streamlit as st
 import pandas as pd
-from main import import_excel_to_database, send_pending_reminders
+
 from database import create_database, get_reminder_counts, get_all_reminders
 
 
 create_database()
 
-
 st.set_page_config(
-    page_title="AI Smart Email Reminder Agent",
+    page_title="AI Smart Email & WhatsApp Reminder Agent",
     page_icon="📧",
     layout="wide"
 )
 
-st.title("📧 AI Smart Email Reminder Agent")
+st.title("📧 AI Smart Email & WhatsApp Reminder Agent")
 
 st.markdown("---")
 
-pending_count, sent_count = get_reminder_counts()
+pending_count, sent_count, failed_count = get_reminder_counts()
 
-col1, col2, col3 = st.columns(3)
+col1, col2, col3, col4 = st.columns(4)
 
-col1.metric("Pending Reminders", pending_count)
-col2.metric("Emails Sent", sent_count)
-col3.metric("AI Status", "Active")
+col1.metric("Pending", pending_count)
+col2.metric("Sent", sent_count)
+col3.metric("Failed", failed_count)
+col4.metric("AI Status", "Active")
 
 st.markdown("---")
 
@@ -44,7 +44,7 @@ if uploaded_file is not None:
 
 st.markdown("---")
 
-st.subheader("📊 Database Reminder Status from Database")
+st.subheader("📊 Actual Reminder Status From Database")
 
 records = get_all_reminders()
 
@@ -55,35 +55,42 @@ if records:
             "Sr No",
             "Name",
             "Email",
+            "Phone",
             "Event Type",
             "Date",
             "Time",
             "Message",
-            "Status"
+            "Channel",
+            "Status",
+            "Sent At"
         ]
     )
+
+    status_filter = st.selectbox(
+        "Filter by Status",
+        ["All", "Pending", "Sent", "Failed"]
+    )
+
+    if status_filter != "All":
+        db_data = db_data[db_data["Status"] == status_filter]
 
     st.dataframe(db_data, use_container_width=True)
 
 else:
-    st.info("No records found in database. Please run main.py to insert Excel data.")
+    st.info("No records found in database. Please run main.py or send reminders from backend.")
 
 st.markdown("---")
 
-st.subheader("🤖 AI Features")
+st.subheader("🤖 Features")
 
-st.write("✅ AI-generated personalized emails")
-st.write("✅ Automatic scheduler")
-st.write("✅ Email status tracking")
+st.write("✅ AI-generated personalized reminder messages")
+st.write("✅ Email reminders using Gmail SMTP")
+st.write("✅ WhatsApp reminders using Meta Cloud API")
+st.write("✅ Channel support: Email / WhatsApp / Both")
 st.write("✅ SQLite database integration")
+st.write("✅ Pending / Sent / Failed status tracking")
 st.write("✅ Duplicate reminder prevention")
 
 st.markdown("---")
 
-
-
-if st.button("📩 Send Due Reminders Now"):
-    import_excel_to_database()
-    send_pending_reminders()
-    st.success("Due reminders checked and emails sent if matched.")
-    st.rerun()
+st.info("To start automatic scheduler, run: python main.py")

@@ -4,3 +4,4 @@ schedule
 google-genai
 python-dotenv
 streamlit
+requests

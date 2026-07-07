@@ -1,11 +1,15 @@
 import smtplib
 from email.mime.text import MIMEText
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 def send_email(receiver_email, subject, body):
 
-    sender_email = "kundanpatil071@gmail.com"
-
-    app_password = "cdeuzpngnfnrkgle"
+    sender_email = os.getenv("SENDER_EMAIL")
+    app_password = os.getenv("EMAIL_APP_PASSWORD")
 
     message = MIMEText(body)
 
@@ -15,7 +19,6 @@ def send_email(receiver_email, subject, body):
 
     try:
         server = smtplib.SMTP("smtp.gmail.com", 587)
-
         server.starttls()
 
         server.login(sender_email, app_password)
@@ -30,6 +33,10 @@ def send_email(receiver_email, subject, body):
 
         print(f"Email sent successfully to {receiver_email}")
 
+        return True
+
     except Exception as e:
         print("Error sending email:")
         print(e)
+
+        return False

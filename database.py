@@ -1,5 +1,6 @@
 import sqlite3
 
+
 def create_database():
     connection = sqlite3.connect("reminders.db")
     cursor = connection.cursor()
@@ -10,53 +11,42 @@ def create_database():
             sr_no INTEGER,
             name TEXT,
             email TEXT,
+            phone TEXT,
             event_type TEXT,
             event_date TEXT,
             event_time TEXT,
             message TEXT,
-            status TEXT
+            channel TEXT,
+            status TEXT,
+            sent_at TEXT
         )
     """)
 
     connection.commit()
     connection.close()
-
     print("Database and table created successfully!")
 
 
-def insert_reminder(sr_no, name, email, event_type, event_date, event_time, message, status):
+def insert_reminder(sr_no, name, email, phone, event_type, event_date, event_time, message, channel, status):
     connection = sqlite3.connect("reminders.db")
     cursor = connection.cursor()
 
     cursor.execute("""
-        INSERT INTO reminders 
-        (sr_no, name, email, event_type, event_date, event_time, message, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (sr_no, name, email, event_type, event_date, event_time, message, status))
+        INSERT INTO reminders
+        (sr_no, name, email, phone, event_type, event_date, event_time, message, channel, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (sr_no, name, email, phone, event_type, event_date, event_time, message, channel, status))
 
     connection.commit()
     connection.close()
 
-
-
-def view_all_reminders():
-    connection = sqlite3.connect("reminders.db")
-    cursor = connection.cursor()
-
-    cursor.execute("SELECT * FROM reminders")
-
-    reminders = cursor.fetchall()
-
-    connection.close()
-
-    return reminders
 
 def get_pending_reminders_by_datetime(current_date, current_time):
     connection = sqlite3.connect("reminders.db")
     cursor = connection.cursor()
 
     cursor.execute("""
-        SELECT id, name, email, event_type, event_date, event_time, message, status
+        SELECT id, name, email, phone, event_type, event_date, event_time, message, channel, status
         FROM reminders
         WHERE status = 'Pending'
         AND event_date = ?
@@ -64,42 +54,41 @@ def get_pending_reminders_by_datetime(current_date, current_time):
     """, (current_date, current_time))
 
     reminders = cursor.fetchall()
-
     connection.close()
-
     return reminders
 
 
-def update_status(reminder_id, status):
+def update_status(reminder_id, status, sent_at=None):
     connection = sqlite3.connect("reminders.db")
     cursor = connection.cursor()
 
     cursor.execute("""
         UPDATE reminders
-        SET status = ?
+        SET status = ?, sent_at = ?
         WHERE id = ?
-    """, (status, reminder_id))
+    """, (status, sent_at, reminder_id))
 
     connection.commit()
     connection.close()
 
-def reminder_exists(email, event_date, event_time, message):
+
+def reminder_exists(email, phone, event_date, event_time, message):
     connection = sqlite3.connect("reminders.db")
     cursor = connection.cursor()
 
     cursor.execute("""
         SELECT COUNT(*) FROM reminders
         WHERE email = ?
+        AND phone = ?
         AND event_date = ?
         AND event_time = ?
         AND message = ?
-    """, (email, event_date, event_time, message))
+    """, (email, phone, event_date, event_time, message))
 
     count = cursor.fetchone()[0]
-
     connection.close()
-
     return count > 0
+
 
 def get_reminder_counts():
     connection = sqlite3.connect("reminders.db")
@@ -111,9 +100,11 @@ def get_reminder_counts():
     cursor.execute("SELECT COUNT(*) FROM reminders WHERE status = 'Sent'")
     sent_count = cursor.fetchone()[0]
 
-    connection.close()
+    cursor.execute("SELECT COUNT(*) FROM reminders WHERE status = 'Failed'")
+    failed_count = cursor.fetchone()[0]
 
-    return pending_count, sent_count
+    connection.close()
+    return pending_count, sent_count, failed_count
 
 
 def get_all_reminders():
@@ -121,11 +112,10 @@ def get_all_reminders():
     cursor = connection.cursor()
 
     cursor.execute("""
-        SELECT sr_no, name, email, event_type, event_date, event_time, message, status
+        SELECT sr_no, name, email, phone, event_type, event_date, event_time, message, channel, status, sent_at
         FROM reminders
     """)
 
     reminders = cursor.fetchall()
     connection.close()
-
     return reminders
